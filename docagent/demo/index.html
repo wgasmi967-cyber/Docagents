@@ -1,0 +1,105 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="light">
+  <title>DocAgent — Intelligent Curator Studio</title>
+  <link rel="stylesheet" href="/demo/styles.css">
+  <script src="/demo/app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#workspace">Aller au document</a>
+  <header class="masthead">
+    <a class="brand" href="/demo/">DocAgent<span>Intelligent Curator Studio</span></a>
+    <div class="header-meta"><span class="edition">MUSÉE 2046 · ATELIER DOCUMENTAIRE</span><span id="api-status" class="status">Connexion…</span></div>
+  </header>
+  <main class="studio">
+    <aside class="input-panel" aria-labelledby="input-heading">
+      <p class="eyebrow">01 / Votre matière première</p>
+      <h1 id="input-heading">Des notes.<br>Une histoire à transmettre.</h1>
+      <p class="muted">Documentez, vérifiez et affinez votre exposition. Vous gardez le dernier mot.</p>
+      <button id="example" class="quiet" data-action="example">Charger un exemple</button>
+      <label for="document-title">Titre du document</label>
+      <input id="document-title" maxlength="300" placeholder="Ex. La découverte du boson de Higgs">
+      <label for="content-kind">Nature du contenu</label>
+      <select id="content-kind"><option value="historical">Faits historiques</option><option value="scenario">Scénario ou projection imaginée</option></select>
+      <label for="raw-text">Notes et texte original</label>
+      <textarea id="raw-text" rows="8" placeholder="Collez vos notes, même imparfaites…"></textarea>
+      <label for="document-file">Ou importer un document</label>
+      <input id="document-file" type="file" accept=".txt,.md,.docx,.pdf">
+      <p class="hint">TXT, Markdown, DOCX, PDF avec texte · 10 Mo maximum. Pour un scénario, utilisez du texte ou Markdown.</p>
+      <label class="check"><input id="external-check" type="checkbox" checked>Recherche de preuves externes avec Tavily</label>
+      <button id="analyse" class="primary" data-action="analyse">Importer et analyser <span aria-hidden="true">↗</span></button>
+      <p class="hint">L’exemple contient volontairement des erreurs. Les résultats sont calculés par le backend.</p>
+      <div class="active-document" id="active-document" aria-live="polite">Aucun document actif.</div>
+      <button class="quiet" data-action="reset">Nouvelle session</button>
+    </aside>
+
+    <section class="workspace" id="workspace" aria-labelledby="workspace-heading" tabindex="-1">
+      <div class="workspace-heading"><div><p class="eyebrow">02 / Le travail de conservation</p><h2 id="workspace-heading">Votre document</h2></div><span id="revision-label" class="pill">Brouillon</span></div>
+      <nav class="views" aria-label="Vues du document">
+        <button data-view="document" aria-pressed="true">Document</button>
+        <button data-view="analysis" aria-pressed="false">Analyse</button>
+        <button data-view="changes" aria-pressed="false">Modifications <span id="proposal-count"></span></button>
+        <button data-view="exhibit" aria-pressed="false">Fiche d’exposition</button>
+      </nav>
+      <div class="operation" aria-live="polite" role="status"><span id="activity-dot" aria-hidden="true"></span><span id="progress">Prêt à travailler.</span></div>
+      <div id="error" class="error" role="alert" hidden></div>
+      <button id="resume" class="quiet" data-action="resume" hidden>Reprendre le suivi de l’opération</button>
+      <section data-page="document">
+        <div id="document-empty" class="empty"><span class="document-mark" aria-hidden="true">¶</span><h3>Chaque exposition commence par une source.</h3><p>Importez un document ou chargez l’exemple pour découvrir l’atelier.</p></div>
+        <div id="document-content" hidden>
+          <div class="section-heading"><h3>Version courante</h3><span class="hint">Cochez les paragraphes pour une correction ciblée.</span></div>
+          <div id="blocks" class="document-sheet"></div>
+          <details class="original"><summary>Consulter le texte original importé</summary><pre id="original-text"></pre></details>
+        </div>
+      </section>
+      <section data-page="analysis" hidden>
+        <h3>Constats, cohérence et preuves</h3>
+        <p id="coverage" class="notice">Les affirmations ne sont pas encore vérifiées.</p>
+        <div id="warnings"></div><div id="findings" class="finding-list"><p class="muted">Lancez une analyse pour examiner les constats.</p></div>
+        <h3 class="section-break">Affirmations examinées</h3><div id="claims"></div>
+        <h3 class="section-break">Sources et passages cités</h3><div id="citations"><p class="muted">Aucune preuve publiée pour le moment.</p></div>
+      </section>
+      <section data-page="changes" hidden>
+        <h3>Des propositions, jamais des changements silencieux.</h3>
+        <p class="muted">Examinez chaque passage avant de l’accepter. Une acceptation crée une nouvelle révision.</p>
+        <div id="proposals"><p class="empty-copy">Aucune modification en attente.</p></div>
+      </section>
+      <section data-page="exhibit" hidden>
+        <div class="section-heading"><h3>Une fiche prête à être relue</h3><button class="quiet" data-action="exhibit">Générer une fiche</button></div>
+        <p class="muted">Titre, période, contexte, description, impact et références. Une information absente doit rester signalée comme non établie.</p>
+        <p id="output-status" class="pill">Aucun résultat généré</p>
+        <article id="exhibit-preview" class="document-sheet"><p class="muted">La fiche structurée apparaîtra ici.</p></article>
+        <div id="unresolved"></div>
+        <button id="approve-output" class="primary" data-action="approve" disabled>Approuver cette fiche</button>
+        <p class="hint">Une modification du document rend cette fiche obsolète. Générez alors une nouvelle fiche.</p>
+      </section>
+      <footer class="workspace-footer"><label for="export-target">Exporter</label><select id="export-target"><option value="document">Document · révision courante</option><option value="output">Fiche · approbation requise</option></select><div>
+        <button class="quiet" data-action="export-md">Markdown</button><button class="quiet" data-action="export-json">JSON</button><button class="quiet" data-action="export-docx">DOCX</button>
+      </div></footer>
+    </section>
+
+    <aside class="assistant-panel" aria-labelledby="assistant-heading">
+      <p class="eyebrow">03 / Votre partenaire de recherche</p>
+      <h2 id="assistant-heading">Le conservateur</h2>
+      <p class="muted">Posez une question, demandez une amélioration ou examinez une affirmation.</p>
+      <div class="suggestions" aria-label="Actions suggérées">
+        <button data-action="analyse">Analyser ce document</button>
+        <button data-action="improve">Améliorer la rédaction</button>
+        <button data-action="verify">Vérifier les affirmations</button>
+        <button data-action="consistency">Détecter les incohérences</button>
+        <button data-action="exhibit">Générer une fiche structurée</button>
+      </div>
+      <ol id="conversation" class="conversation" role="log" aria-live="polite" aria-label="Historique de conversation"><li class="assistant-message">Bonjour. Chargez vos notes et dites-moi ce que vous souhaitez en faire.</li></ol>
+      <form id="chat-form">
+        <label for="message">Votre demande</label><textarea id="message" rows="3" maxlength="2000" placeholder="Ex. Pourquoi ces deux dates se contredisent-elles ?"></textarea>
+        <div class="chat-actions"><button id="send-message" class="primary" type="submit">Envoyer</button><button class="quiet" type="button" data-action="rewrite">Corriger la sélection</button></div>
+      </form>
+      <p class="hint">Les citations permettent de contrôler une réponse. Elles ne garantissent pas son exactitude. Aucun contenu n’est publié dans le musée depuis cet atelier.</p>
+    </aside>
+  </main>
+  <footer class="site-footer"><span>DocAgent · Analyse · Conversation · Correction · Cohérence · Fiche structurée</span><a href="/docs">Documentation API</a></footer>
+</body>
+</html>

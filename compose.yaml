@@ -1,0 +1,43 @@
+services:
+  api:
+    build: .
+    image: docagent-service:0.1.0
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: sqlite:////data/docagent.sqlite3
+      DOCAGENT_STORAGE_DIR: /data
+      DOCAGENT_FAISS_DIR: /data/faiss
+      HF_HOME: /model-cache
+      API_HOST: 0.0.0.0
+      API_PORT: 8000
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    volumes:
+      - files:/data
+      - model-cache:/model-cache
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/docagent/v1/health/ready')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+  worker:
+    image: docagent-service:0.1.0
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      DATABASE_URL: sqlite:////data/docagent.sqlite3
+      DOCAGENT_STORAGE_DIR: /data
+      DOCAGENT_FAISS_DIR: /data/faiss
+      HF_HOME: /model-cache
+    command: ["python", "-m", "docagent.worker"]
+    volumes:
+      - files:/data
+      - model-cache:/model-cache
+    depends_on:
+      - api
+volumes:
+  files:
+  model-cache:
